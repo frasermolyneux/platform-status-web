@@ -14,7 +14,7 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@azure/msal-browser": "^5.31.0",
+    "@azure/msal-browser": "^5.31.1",
     "astro": "^7.4.14",
     "dompurify": "^3.5.1"
   },
