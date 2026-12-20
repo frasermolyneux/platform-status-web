@@ -17,8 +17,8 @@ def staged_plan():
             "check_regions": ["ENAM"], "enabled": True, "minimum_origins": 1,
             "origin_steering": {"policy": "random"},
             "origins": [
-                {"name": "ns346663", "address": "5.196.80.194", "enabled": True, "weight": 1},
-                {"name": "ns5019527", "address": "15.235.119.97", "enabled": True, "weight": 1},
+                {"name": "ns346663", "address": "5.196.80.194", "port": 0, "enabled": True, "weight": 1},
+                {"name": "ns5019527", "address": "15.235.119.97", "port": 0, "enabled": True, "weight": 1},
             ],
         },
         "cloudflare_load_balancer_monitor.status": {

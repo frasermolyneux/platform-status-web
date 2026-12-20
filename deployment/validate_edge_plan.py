@@ -109,7 +109,8 @@ def validate_plan(plan, *, activate=False):
     if (len(origins) != 2
             or {(origin["name"], origin["address"]) for origin in origins} != {
                 ("ns346663", "5.196.80.194"), ("ns5019527", "15.235.119.97")}
-            or any(origin["enabled"] is not True or origin["weight"] != 1 or origin.get("header")
+            or any(origin["enabled"] is not True or origin["weight"] != 1
+                   or origin.get("port") != 0 or origin.get("header")
                    for origin in origins)):
         raise ValueError("Exactly the two approved enabled, equal-weight origins without Host overrides are required.")
     monitor = resources["cloudflare_load_balancer_monitor.status"]
