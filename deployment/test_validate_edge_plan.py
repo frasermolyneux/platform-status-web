@@ -1,7 +1,13 @@
 import copy
 import unittest
 
-from validate_edge_plan import validate_maps_tls, validate_plan, validate_preflight, validate_web_tls
+from validate_edge_plan import (
+    validate_drift,
+    validate_maps_tls,
+    validate_plan,
+    validate_preflight,
+    validate_web_tls,
+)
 
 
 def staged_plan():
@@ -240,6 +246,21 @@ class EdgePlanTests(unittest.TestCase):
                                   "mode": "managed", "change": {"actions": ["update"]}}]
         with self.assertRaises(ValueError):
             validate_preflight(plan)
+
+    def test_refresh_only_preflight_accepts_only_provider_origin_port_default(self):
+        before = copy.deepcopy(staged_plan()["resource_changes"][1]["change"]["after"])
+        after = copy.deepcopy(before)
+        for origin in after["origins"]:
+            origin["port"] = 0
+        plan = {"resource_drift": [{
+            "address": "cloudflare_load_balancer_pool.status",
+            "mode": "managed",
+            "change": {"actions": ["update"], "before": before, "after": after},
+        }]}
+        validate_drift(plan)
+        after["origins"][0]["port"] = 443
+        with self.assertRaises(ValueError):
+            validate_drift(plan)
 
     def test_preflight_resumes_only_known_enablement_drift_after_interruption(self):
         plan = activation_plan()

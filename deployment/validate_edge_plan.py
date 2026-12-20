@@ -23,6 +23,23 @@ def validate_drift(plan, *, allow_enablement=False):
             continue
         change = resource["change"]
         before, after = change.get("before"), change.get("after")
+        if (resource["address"] == "cloudflare_load_balancer_pool.status"
+                and change["actions"] == ["update"] and before is not None and after is not None):
+            before_origins = copy.deepcopy(before.get("origins", []))
+            after_origins = copy.deepcopy(after.get("origins", []))
+            for origin in before_origins:
+                origin.pop("port", None)
+            for origin in after_origins:
+                if origin.pop("port", None) != 0:
+                    break
+            else:
+                if before_origins == after_origins:
+                    without_origins_before = dict(before)
+                    without_origins_after = dict(after)
+                    without_origins_before.pop("origins", None)
+                    without_origins_after.pop("origins", None)
+                    if without_origins_before == without_origins_after:
+                        continue
         if (not allow_enablement or resource["address"] != "cloudflare_load_balancer.status"
                 or change["actions"] != ["update"] or before is None or after is None
                 or before.get("enabled") is not False or after.get("enabled") is not True
