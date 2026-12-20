@@ -1,7 +1,13 @@
 import copy
 import unittest
 
-from validate_edge_plan import validate_maps_tls, validate_plan, validate_preflight, validate_web_tls
+from validate_edge_plan import (
+    validate_drift,
+    validate_maps_tls,
+    validate_plan,
+    validate_preflight,
+    validate_web_tls,
+)
 
 
 def staged_plan():
@@ -17,8 +23,8 @@ def staged_plan():
             "check_regions": ["ENAM"], "enabled": True, "minimum_origins": 1,
             "origin_steering": {"policy": "random"},
             "origins": [
-                {"name": "ns346663", "address": "5.196.80.194", "enabled": True, "weight": 1},
-                {"name": "ns5019527", "address": "15.235.119.97", "enabled": True, "weight": 1},
+                {"name": "ns346663", "address": "5.196.80.194", "port": 0, "enabled": True, "weight": 1},
+                {"name": "ns5019527", "address": "15.235.119.97", "port": 0, "enabled": True, "weight": 1},
             ],
         },
         "cloudflare_load_balancer_monitor.status": {
@@ -241,6 +247,39 @@ class EdgePlanTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_preflight(plan)
 
+    def test_refresh_only_preflight_accepts_only_provider_origin_port_default(self):
+        before = copy.deepcopy(staged_plan()["resource_changes"][1]["change"]["after"])
+        after = copy.deepcopy(before)
+        for origin in after["origins"]:
+            origin["port"] = 0
+        plan = {"resource_drift": [{
+            "address": "cloudflare_load_balancer_pool.status",
+            "mode": "managed",
+            "change": {"actions": ["update"], "before": before, "after": after},
+        }]}
+        validate_drift(plan)
+        null_before = copy.deepcopy(plan)
+        null_before["resource_drift"][0]["change"]["before"]["origins"][0]["port"] = None
+        validate_drift(null_before)
+        for old_port, new_port in (
+            (443, 0),
+            (None, 443),
+            (0, None),
+            (0, 443),
+        ):
+            changed = copy.deepcopy(plan)
+            if old_port is None:
+                changed["resource_drift"][0]["change"]["before"]["origins"][0].pop("port", None)
+            else:
+                changed["resource_drift"][0]["change"]["before"]["origins"][0]["port"] = old_port
+            if new_port is None:
+                changed["resource_drift"][0]["change"]["after"]["origins"][0].pop("port", None)
+            else:
+                changed["resource_drift"][0]["change"]["after"]["origins"][0]["port"] = new_port
+            with self.subTest(old_port=old_port, new_port=new_port):
+                with self.assertRaises(ValueError):
+                    validate_drift(changed)
+
     def test_preflight_resumes_only_known_enablement_drift_after_interruption(self):
         plan = activation_plan()
         change = plan["resource_changes"][0]["change"]
@@ -414,6 +453,22 @@ class EdgePlanTests(unittest.TestCase):
             with self.subTest(key=key):
                 plan = staged_plan()
                 plan["resource_changes"][1]["change"]["after"]["origins"][0][key] = value
+                with self.assertRaises(ValueError):
+                    validate_plan(plan)
+        for origin_index in (0, 1):
+            for port in (443, None):
+                with self.subTest(origin_index=origin_index, port=port):
+                    plan = staged_plan()
+                    origin = plan["resource_changes"][1]["change"]["after"]["origins"][origin_index]
+                    if port is None:
+                        origin.pop("port")
+                    else:
+                        origin["port"] = port
+                    with self.assertRaises(ValueError):
+                        validate_plan(plan)
+            with self.subTest(origin_index=origin_index, port="missing"):
+                plan = staged_plan()
+                plan["resource_changes"][1]["change"]["after"]["origins"][origin_index].pop("port")
                 with self.assertRaises(ValueError):
                     validate_plan(plan)
 

@@ -23,6 +23,25 @@ def validate_drift(plan, *, allow_enablement=False):
             continue
         change = resource["change"]
         before, after = change.get("before"), change.get("after")
+        if (resource["address"] == "cloudflare_load_balancer_pool.status"
+                and change["actions"] == ["update"] and before is not None and after is not None):
+            before_origins = copy.deepcopy(before.get("origins", []))
+            after_origins = copy.deepcopy(after.get("origins", []))
+            if len(before_origins) == len(after_origins):
+                for before_origin, after_origin in zip(before_origins, after_origins):
+                    before_port = before_origin.pop("port", None)
+                    after_port = after_origin.pop("port", None)
+                    if before_port not in (None, 0) or after_port != 0:
+                        break
+                    if before_origin != after_origin:
+                        break
+                else:
+                    without_origins_before = dict(before)
+                    without_origins_after = dict(after)
+                    without_origins_before.pop("origins", None)
+                    without_origins_after.pop("origins", None)
+                    if without_origins_before == without_origins_after:
+                        continue
         if (not allow_enablement or resource["address"] != "cloudflare_load_balancer.status"
                 or change["actions"] != ["update"] or before is None or after is None
                 or before.get("enabled") is not False or after.get("enabled") is not True
@@ -109,7 +128,8 @@ def validate_plan(plan, *, activate=False):
     if (len(origins) != 2
             or {(origin["name"], origin["address"]) for origin in origins} != {
                 ("ns346663", "5.196.80.194"), ("ns5019527", "15.235.119.97")}
-            or any(origin["enabled"] is not True or origin["weight"] != 1 or origin.get("header")
+            or any(origin["enabled"] is not True or origin["weight"] != 1
+                   or origin.get("port") != 0 or origin.get("header")
                    for origin in origins)):
         raise ValueError("Exactly the two approved enabled, equal-weight origins without Host overrides are required.")
     monitor = resources["cloudflare_load_balancer_monitor.status"]

@@ -58,12 +58,14 @@ resource "cloudflare_load_balancer_pool" "status" {
     {
       name    = "ns346663"
       address = "5.196.80.194"
+      port    = 0
       enabled = true
       weight  = 1
     },
     {
       name    = "ns5019527"
       address = "15.235.119.97"
+      port    = 0
       enabled = true
       weight  = 1
     }
