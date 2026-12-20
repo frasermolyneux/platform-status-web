@@ -14,14 +14,14 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@azure/msal-browser": "^5.31.0",
-    "astro": "^7.4.14",
+    "@azure/msal-browser": "^5.31.2",
+    "astro": "^7.5.2",
     "dompurify": "^3.5.1"
   },
   "devDependencies": {
     "@types/jsdom": "^30.0.0",
-    "jsdom": "^31.0.1",
-    "tsx": "^4.23.15",
+    "jsdom": "^31.3.0",
+    "tsx": "^4.23.16",
     "@types/dompurify": "^3.2.0",
     "typescript": "^7.0.2"
   }
