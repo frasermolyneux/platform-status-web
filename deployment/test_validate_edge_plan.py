@@ -455,6 +455,22 @@ class EdgePlanTests(unittest.TestCase):
                 plan["resource_changes"][1]["change"]["after"]["origins"][0][key] = value
                 with self.assertRaises(ValueError):
                     validate_plan(plan)
+        for origin_index in (0, 1):
+            for port in (443, None):
+                with self.subTest(origin_index=origin_index, port=port):
+                    plan = staged_plan()
+                    origin = plan["resource_changes"][1]["change"]["after"]["origins"][origin_index]
+                    if port is None:
+                        origin.pop("port")
+                    else:
+                        origin["port"] = port
+                    with self.assertRaises(ValueError):
+                        validate_plan(plan)
+            with self.subTest(origin_index=origin_index, port="missing"):
+                plan = staged_plan()
+                plan["resource_changes"][1]["change"]["after"]["origins"][origin_index].pop("port")
+                with self.assertRaises(ValueError):
+                    validate_plan(plan)
 
     def test_rejects_liveness_or_weakened_publication_readiness_monitors(self):
         for key, value in (
