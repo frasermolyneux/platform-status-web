@@ -5,13 +5,13 @@ RUN npm ci --ignore-scripts
 COPY src/MX.Platform.Status.Web/ ./
 RUN npm run build
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /source
 COPY src/ ./src/
 RUN dotnet publish src/MX.Platform.Status.Service/MX.Platform.Status.Service.csproj \
     --configuration Release --output /publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=8080 DOTNET_EnableDiagnostics=0
 COPY --from=build /publish/ ./
