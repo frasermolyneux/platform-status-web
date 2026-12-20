@@ -38,6 +38,13 @@ status-owned collection.
 
 ## Runtime
 
+The service image uses the .NET 11 SDK and ASP.NET Core runtime. The App project
+also contains a .NET 11 Azure Functions v4 isolated-worker host and triggers, but
+the current production release publishes only the independent service and
+PostgreSQL containers. This repository has no Functions deployment workflow or
+Function App infrastructure for the App project; treat it as build-validated
+code, not a production deployment target.
+
 Build `Dockerfile` for the service and `deployment\postgres.Dockerfile` for
 PostgreSQL. The latter deliberately does not inherit an image `VOLUME`, allowing
 the platform's constrained-runtime policy to validate every persistent mount.
