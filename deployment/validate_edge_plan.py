@@ -27,13 +27,15 @@ def validate_drift(plan, *, allow_enablement=False):
                 and change["actions"] == ["update"] and before is not None and after is not None):
             before_origins = copy.deepcopy(before.get("origins", []))
             after_origins = copy.deepcopy(after.get("origins", []))
-            for origin in before_origins:
-                origin.pop("port", None)
-            for origin in after_origins:
-                if origin.pop("port", None) != 0:
-                    break
-            else:
-                if before_origins == after_origins:
+            if len(before_origins) == len(after_origins):
+                for before_origin, after_origin in zip(before_origins, after_origins):
+                    before_port = before_origin.pop("port", None)
+                    after_port = after_origin.pop("port", None)
+                    if before_port not in (None, 0) or after_port != 0:
+                        break
+                    if before_origin != after_origin:
+                        break
+                else:
                     without_origins_before = dict(before)
                     without_origins_after = dict(after)
                     without_origins_before.pop("origins", None)

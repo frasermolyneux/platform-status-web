@@ -258,9 +258,27 @@ class EdgePlanTests(unittest.TestCase):
             "change": {"actions": ["update"], "before": before, "after": after},
         }]}
         validate_drift(plan)
-        after["origins"][0]["port"] = 443
-        with self.assertRaises(ValueError):
-            validate_drift(plan)
+        null_before = copy.deepcopy(plan)
+        null_before["resource_drift"][0]["change"]["before"]["origins"][0]["port"] = None
+        validate_drift(null_before)
+        for old_port, new_port in (
+            (443, 0),
+            (None, 443),
+            (0, None),
+            (0, 443),
+        ):
+            changed = copy.deepcopy(plan)
+            if old_port is None:
+                changed["resource_drift"][0]["change"]["before"]["origins"][0].pop("port", None)
+            else:
+                changed["resource_drift"][0]["change"]["before"]["origins"][0]["port"] = old_port
+            if new_port is None:
+                changed["resource_drift"][0]["change"]["after"]["origins"][0].pop("port", None)
+            else:
+                changed["resource_drift"][0]["change"]["after"]["origins"][0]["port"] = new_port
+            with self.subTest(old_port=old_port, new_port=new_port):
+                with self.assertRaises(ValueError):
+                    validate_drift(changed)
 
     def test_preflight_resumes_only_known_enablement_drift_after_interruption(self):
         plan = activation_plan()
