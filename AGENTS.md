@@ -1,5 +1,7 @@
 # AGENTS.md — platform-status-web
 
+Follow the shared [delivery workflow](https://github.com/frasermolyneux/.github/blob/main/docs/delivery-workflow.md).
+
 Execution brief for coding agents. For architecture detail beyond this file, read
 `docs/architecture.md` and `README.md` first — don't re-derive facts already there.
 
